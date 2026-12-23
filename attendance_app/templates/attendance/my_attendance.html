@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}My attendance{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Attendance</h3>
+{% include 'attendance/_attendance_tabs.html' with active_tab='mine' %}
+
+{% if not employee %}
+  <div class="alert alert-warning">
+    Your account has no employee profile, so you cannot check in. Ask an admin to add one.
+  </div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-8">
+    <div class="card shadow-sm h-100">
+      <div class="card-header fw-bold">Today, {{ today|date:"l, d-m-Y" }}</div>
+      <div class="card-body">
+        <p class="mb-3">
+          Shift:
+          {% if shift %}
+            <strong>{{ shift.name }}</strong>
+            ({{ shift.start_time|time:"h:i A" }} – {{ shift.end_time|time:"h:i A" }})
+          {% else %}
+            <span class="text-muted">none assigned (counted as an 8-hour day)</span>
+          {% endif %}
+        </p>
+
+        {% if open_record %}
+          <p class="fs-5">Checked in on {{ open_record.check_in|date:"d-m-Y" }} at
+            <strong>{{ open_record.check_in|time:"h:i A" }}</strong>
+            {% if open_record.status == 'late' %}<span class="badge bg-warning text-dark">Late</span>{% endif %}
+          </p>
+          <form method="post" action="{% url 'check_out' %}" class="geo-form">
+            {% csrf_token %}
+            <input type="hidden" name="location">
+            <button type="submit" class="btn btn-danger btn-lg">Check out</button>
+          </form>
+        {% elif today_record and today_record.check_out %}
+          <p class="fs-5 mb-1">
+            In <strong>{{ today_record.check_in|time:"h:i A" }}</strong>,
+            out <strong>{{ today_record.check_out|time:"h:i A" }}</strong>
+            {% include 'attendance/_status_badge.html' with status=today_record.status label=today_record.get_status_display %}
+          </p>
+          <p class="text-muted mb-0">
+            Worked {{ today_record.work_hours }} hours, overtime {{ today_record.overtime_hours }} hours.
+            Today's attendance is complete.
+          </p>
+        {% else %}
+          <p class="text-muted">You have not checked in today.</p>
+          <form method="post" action="{% url 'check_in' %}" class="geo-form">
+            {% csrf_token %}
+            <input type="hidden" name="location">
+            <button type="submit" class="btn btn-success btn-lg">Check in</button>
+          </form>
+        {% endif %}
+        <p class="form-text mt-3 mb-0">Your browser may ask to share your location. It is optional.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card shadow-sm h-100 text-center">
+      <div class="card-header fw-bold">My QR code</div>
+      <div class="card-body">
+        <img src="{% url 'qr_image' employee.pk %}" alt="My QR code" class="img-fluid" style="max-width: 180px;">
+        <p class="text-muted small mt-2 mb-0">Show this at the QR scanner to check in or out.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label class="form-label mb-0" for="month">Month</label>
+    <input type="month" id="month" name="month" value="{{ month_value }}" class="form-control">
+  </div>
+  <div class="col-auto"><button type="submit" class="btn btn-primary">Show</button></div>
+</form>
+
+<div class="row g-2 mb-3 text-center">
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.present }}</div><small class="text-muted">Present</small></div></div></div>
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.late }}</div><small class="text-muted">Late</small></div></div></div>
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.half_day }}</div><small class="text-muted">Half day</small></div></div></div>
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.absent }}</div><small class="text-muted">Absent</small></div></div></div>
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.leave }}</div><small class="text-muted">Leave</small></div></div></div>
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.hours|default:0 }}</div><small class="text-muted">Hours</small></div></div></div>
+  <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ summary.overtime|default:0 }}</div><small class="text-muted">Overtime</small></div></div></div>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-striped align-middle bg-white">
+    <thead class="table-dark">
+      <tr><th>Date</th><th>Shift</th><th>Check in</th><th>Check out</th><th>Hours</th><th>Overtime</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for a in records %}
+      <tr>
+        <td>{{ a.date|date:"d-m-Y (D)" }}</td>
+        <td>{{ a.shift.name|default:"-" }}</td>
+        <td>{{ a.check_in|time:"h:i A"|default:"-" }}</td>
+        <td>{{ a.check_out|time:"h:i A"|default:"-" }}</td>
+        <td>{{ a.work_hours }}</td>
+        <td>{{ a.overtime_hours }}</td>
+        <td>{% include 'attendance/_status_badge.html' with status=a.status label=a.get_status_display %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted">No records for this month.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+  // Adds the browser's location (if allowed) to the check-in / check-out form
+  document.querySelectorAll('.geo-form').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var button = form.querySelector('button');
+      button.disabled = true;
+      button.textContent = 'Please wait...';
+      var field = form.querySelector('input[name=location]');
+      function send() { form.submit(); }
+      if (!navigator.geolocation) { send(); return; }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        field.value = pos.coords.latitude.toFixed(5) + ',' + pos.coords.longitude.toFixed(5);
+        send();
+      }, send, { timeout: 5000 });
+    });
+  });
+</script>
+{% endif %}
+{% endblock %}

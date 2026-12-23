@@ -1,0 +1,9 @@
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'mine' %}active{% endif %}" href="{% url 'my_leave' %}">My leave</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'calendar' %}active{% endif %}" href="{% url 'leave_calendar' %}">Calendar</a></li>
+  {% if user.is_staff %}
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'requests' %}active{% endif %}" href="{% url 'leave_requests' %}">Requests</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'types' %}active{% endif %}" href="{% url 'leave_type_list' %}">Leave types</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'holidays' %}active{% endif %}" href="{% url 'holiday_list' %}">Holidays</a></li>
+  {% endif %}
+</ul>

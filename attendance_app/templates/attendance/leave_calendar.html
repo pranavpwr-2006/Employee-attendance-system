@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Leave calendar{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Leave</h3>
+{% include 'attendance/_leave_tabs.html' with active_tab='calendar' %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="btn-group">
+    <a href="?month={{ prev_month }}" class="btn btn-outline-secondary">&laquo; Previous</a>
+    <a href="?month={{ next_month }}" class="btn btn-outline-secondary">Next &raquo;</a>
+  </div>
+  <h5 class="mb-0">{{ month_label }}</h5>
+  <form method="get" class="d-flex gap-2">
+    <input type="month" name="month" value="{{ month_value }}" class="form-control">
+    <button type="submit" class="btn btn-primary">Go</button>
+  </form>
+</div>
+
+<p class="small text-muted">
+  <span class="badge bg-success">Approved</span>
+  <span class="badge bg-warning text-dark">Pending</span>
+  <span class="badge bg-info text-dark">Holiday</span>
+  {% if not user.is_staff %}&nbsp;Showing your own leave.{% endif %}
+</p>
+
+<div class="table-responsive">
+  <table class="table table-bordered bg-white mb-0" style="table-layout: fixed; min-width: 760px;">
+    <thead class="table-dark">
+      <tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
+    </thead>
+    <tbody>
+      {% for week in weeks %}
+      <tr>
+        {% for cell in week %}
+        <td class="{% if not cell.in_month %}bg-light text-muted{% endif %} {% if cell.today %}border border-primary border-2{% endif %}"
+            style="height: 110px; vertical-align: top; overflow: hidden;">
+          <div class="fw-bold small">{{ cell.date.day }}</div>
+          {% for h in cell.holidays %}
+            <div class="badge bg-info text-dark text-wrap d-block text-start mb-1">{{ h }}</div>
+          {% endfor %}
+          {% for l in cell.leaves %}
+            <div class="badge text-wrap d-block text-start mb-1 {% if l.status == 'approved' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ l.label }}</div>
+          {% endfor %}
+          {% if cell.more %}<div class="small text-muted">+{{ cell.more }} more</div>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

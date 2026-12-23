@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}QR badges{% endblock %}
+
+{% block content %}
+<style>
+  @media print {
+    .navbar, .nav-tabs, .no-print { display: none !important; }
+    body { background: #fff !important; }
+    .badge-card { break-inside: avoid; }
+  }
+</style>
+
+<div class="no-print">
+  <h3 class="mb-3">Attendance</h3>
+  {% include 'attendance/_attendance_tabs.html' with active_tab='badges' %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">One QR code per active employee. Print and hand these out as ID badges.</p>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print badges</button>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for e in employees %}
+  <div class="col-6 col-md-4 col-lg-3 badge-card">
+    <div class="card text-center h-100 shadow-sm">
+      <div class="card-body">
+        <img src="{% url 'qr_image' e.pk %}" alt="QR code of {{ e.employee_id }}" class="img-fluid" style="max-width: 160px;">
+        <h6 class="mt-2 mb-0">{{ e.user.get_full_name|default:e.user.username }}</h6>
+        <div class="text-muted small">{{ e.employee_id }} · {{ e.department.name|default:"-" }}</div>
+        <div class="text-muted small no-print" style="word-break: break-all;">{{ e.qr_code }}</div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <p class="text-muted">No active employees.</p>
+  {% endfor %}
+</div>
+{% endblock %}

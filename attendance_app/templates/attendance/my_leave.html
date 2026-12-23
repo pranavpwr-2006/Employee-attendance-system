@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}My leave{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Leave</h3>
+  {% if employee %}<a href="{% url 'leave_apply' %}" class="btn btn-success">+ Apply for leave</a>{% endif %}
+</div>
+{% include 'attendance/_leave_tabs.html' with active_tab='mine' %}
+
+{% if not employee %}
+  <div class="alert alert-warning">
+    Your account has no employee profile, so you cannot apply for leave. Ask an admin to add one.
+  </div>
+{% else %}
+<form method="get" class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label class="form-label mb-0" for="year">Year</label>
+    <input type="number" id="year" name="year" value="{{ year }}" min="2000" max="2100" class="form-control">
+  </div>
+  <div class="col-auto"><button type="submit" class="btn btn-primary">Show</button></div>
+</form>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-header fw-bold">Leave balance for {{ year }}</div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead>
+        <tr><th>Leave type</th><th>Per year</th><th>Used</th><th>Pending</th><th>Remaining</th></tr>
+      </thead>
+      <tbody>
+        {% for b in balances %}
+        <tr>
+          <td>{{ b.type.name }} <small class="text-muted">({{ b.type.code }}{% if not b.type.is_paid %}, unpaid{% endif %})</small></td>
+          <td>{% if b.unlimited %}No limit{% else %}{{ b.allowed }}{% endif %}</td>
+          <td>{{ b.used }}</td>
+          <td>{{ b.pending }}</td>
+          <td>{% if b.unlimited %}-{% else %}<strong>{{ b.remaining }}</strong>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted">No leave types have been set up yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header fw-bold">My requests</div>
+  <div class="table-responsive">
+    <table class="table table-striped mb-0 align-middle">
+      <thead>
+        <tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th>Decided by</th><th class="text-end">Action</th></tr>
+      </thead>
+      <tbody>
+        {% for l in leaves %}
+        <tr>
+          <td>{{ l.leave_type.name }}</td>
+          <td>{{ l.start_date|date:"d-m-Y" }}</td>
+          <td>{{ l.end_date|date:"d-m-Y" }}</td>
+          <td>{{ l.get_days }}</td>
+          <td>{{ l.reason|truncatechars:40 }}</td>
+          <td>{% include 'attendance/_leave_badge.html' with status=l.status label=l.get_status_display %}</td>
+          <td>{% if l.approver %}{{ l.approver.get_full_name|default:l.approver.username }}{% else %}-{% endif %}</td>
+          <td class="text-end">
+            {% if l.status == 'pending' or l.status == 'approved' and l.start_date > today %}
+            <form method="post" action="{% url 'leave_cancel' l.pk %}" class="d-inline"
+                  onsubmit="return confirm('Cancel this leave request?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted">You have not requested any leave yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

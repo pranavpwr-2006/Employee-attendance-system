@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Leave requests{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Leave</h3>
+{% include 'attendance/_leave_tabs.html' with active_tab='requests' %}
+
+{% if pending_count %}
+  <div class="alert alert-warning py-2">{{ pending_count }} request{{ pending_count|pluralize }} waiting for a decision.</div>
+{% endif %}
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-12 col-md-5">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Employee name or ID">
+  </div>
+  <div class="col-8 col-md-4">
+    <select name="status" class="form-select">
+      <option value="all" {% if status == 'all' %}selected{% endif %}>All statuses</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-4 col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Search</button>
+    <a href="{% url 'leave_requests' %}" class="btn btn-outline-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle bg-white">
+    <thead class="table-dark">
+      <tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th class="text-end">Action</th></tr>
+    </thead>
+    <tbody>
+      {% for l in leaves %}
+      <tr>
+        <td>
+          <a href="{% url 'employee_detail' l.employee.pk %}" class="text-decoration-none">
+            {{ l.employee.user.get_full_name|default:l.employee.user.username }}</a>
+          <small class="text-muted">({{ l.employee.employee_id }})</small>
+        </td>
+        <td>{{ l.leave_type.name }}</td>
+        <td>{{ l.start_date|date:"d-m-Y" }}</td>
+        <td>{{ l.end_date|date:"d-m-Y" }}</td>
+        <td>{{ l.get_days }}</td>
+        <td>{{ l.reason|truncatechars:50 }}</td>
+        <td>
+          {% include 'attendance/_leave_badge.html' with status=l.status label=l.get_status_display %}
+          {% if l.approver %}<div class="small text-muted">by {{ l.approver.get_full_name|default:l.approver.username }}</div>{% endif %}
+        </td>
+        <td class="text-end text-nowrap">
+          {% if l.status == 'pending' %}
+            <form method="post" action="{% url 'leave_approve' l.pk %}" class="d-inline">
+              {% csrf_token %}<button type="submit" class="btn btn-sm btn-success">Approve</button>
+            </form>
+            <form method="post" action="{% url 'leave_reject' l.pk %}" class="d-inline"
+                  onsubmit="return confirm('Reject this request?');">
+              {% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="text-center text-muted">No leave requests found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<nav>
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&{{ querystring }}">Previous</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&{{ querystring }}">Next</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

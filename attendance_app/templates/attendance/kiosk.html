@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block title %}QR scanner{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Attendance</h3>
+{% include 'attendance/_attendance_tabs.html' with active_tab='kiosk' %}
+
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Scan an employee QR code</div>
+      <div class="card-body">
+        <div id="reader" style="width: 100%; max-width: 420px;"></div>
+        <p class="form-text">Allow camera access when the browser asks. Each scan toggles check-in / check-out.</p>
+
+        <form id="manual-form" class="input-group mt-3">
+          {% csrf_token %}
+          <input type="text" id="manual-code" class="form-control" placeholder="Or type / scan a code here" autocomplete="off">
+          <button type="submit" class="btn btn-primary">Submit</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div id="result"></div>
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Recent scans</div>
+      <ul class="list-group list-group-flush" id="log">
+        <li class="list-group-item text-muted" id="log-empty">Nothing scanned yet.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  var scanUrl = "{% url 'kiosk_scan' %}";
+  var csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  var result = document.getElementById('result');
+  var log = document.getElementById('log');
+  var busy = false;
+
+  function show(kind, text) {
+    result.innerHTML = '';
+    var box = document.createElement('div');
+    box.className = 'alert alert-' + kind;
+    box.textContent = text;
+    result.appendChild(box);
+
+    var empty = document.getElementById('log-empty');
+    if (empty) { empty.remove(); }
+    var item = document.createElement('li');
+    item.className = 'list-group-item';
+    item.textContent = new Date().toLocaleTimeString() + ' – ' + text;
+    log.insertBefore(item, log.firstChild);
+    while (log.children.length > 10) { log.removeChild(log.lastChild); }
+  }
+
+  function send(code) {
+    var body = new FormData();
+    body.append('code', code);
+    body.append('csrfmiddlewaretoken', csrf);
+    return fetch(scanUrl, { method: 'POST', body: body, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { show(d.ok ? 'success' : 'danger', d.message); })
+      .catch(function () { show('danger', 'Network error. Try again.'); });
+  }
+
+  // Manual box (also works with USB barcode / QR scanners that type the code)
+  document.getElementById('manual-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var field = document.getElementById('manual-code');
+    var code = field.value.trim();
+    if (code) { send(code); }
+    field.value = '';
+    field.focus();
+  });
+
+  // Camera scanner; pauses 3 seconds after each scan so one scan is not counted twice
+  function onScan(text) {
+    if (busy) { return; }
+    busy = true;
+    send(text).then(function () { setTimeout(function () { busy = false; }, 3000); });
+  }
+
+  var scanner = new Html5Qrcode('reader');
+  scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: 240 }, onScan, function () {})
+    .catch(function () {
+      show('warning', 'Camera not available. Use the box below to type the code.');
+    });
+</script>
+{% endblock %}

@@ -32,18 +32,22 @@ class CrudDeleteMixin(StaffRequiredMixin):
     success_url_name = ''
     warning = ''
 
+    def get_label(self):
+        """Text shown for the object being deleted. Override for nicer wording."""
+        return str(self.object)
+
     def get_success_url(self):
         return reverse(self.success_url_name)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['label'] = str(self.object)
+        context['label'] = self.get_label()
         context['warning'] = self.warning
         context['cancel_url'] = self.get_success_url()
         return context
 
     def form_valid(self, form):
-        label = str(self.object)
+        label = self.get_label()
         response = super().form_valid(form)
         messages.success(self.request, f'{label} was deleted.')
         return response
