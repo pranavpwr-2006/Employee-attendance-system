@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Notifications {% if unread %}<span class="badge bg-danger">{{ unread }}</span>{% endif %}</h3>
+  {% if unread %}
+  <form method="post" action="{% url 'notification_read' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-primary">Mark all as read</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not has_profile %}
+  <div class="alert alert-info">Notifications are shown for employee accounts. This account has no employee profile.</div>
+{% else %}
+<div class="list-group shadow-sm">
+  {% for n in notifications %}
+  <div class="list-group-item {% if not n.is_read %}list-group-item-primary{% endif %}">
+    <div class="d-flex justify-content-between flex-wrap gap-1">
+      <span><span class="badge bg-secondary me-2">{{ n.get_type_display }}</span>{{ n.message }}</span>
+      <small class="text-muted">{{ n.created_at|date:"d-m-Y h:i A" }}</small>
+    </div>
+  </div>
+  {% empty %}
+  <div class="list-group-item text-center text-muted">No notifications yet.</div>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-3">
+  <ul class="pagination">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Saved snapshots{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Reports</h3>
+{% include 'attendance/_report_tabs.html' with active_tab='saved' %}
+
+<p class="text-muted">Snapshots are saved with the "Save snapshot" button on the Report tab.
+  Opening one recalculates the report with today's data.</p>
+
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle bg-white">
+    <thead class="table-dark">
+      <tr><th>Type</th><th>Period</th><th>Employees</th><th>Total hours</th><th>Saved on</th><th class="text-end">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for s in snapshots %}
+      <tr>
+        <td><span class="badge bg-primary">{{ s.report_type|capfirst }}</span></td>
+        <td>{{ s.start_date|date:"d-m-Y" }}{% if s.start_date != s.end_date %} to {{ s.end_date|date:"d-m-Y" }}{% endif %}</td>
+        <td>{{ s.employees }}</td>
+        <td>{{ s.hours }}</td>
+        <td>{{ s.generated|date:"d-m-Y h:i A" }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary"
+             href="{% url 'report' %}{% if s.report_type == 'monthly' %}?type=monthly&month={{ s.start_date|date:'Y-m' }}{% elif s.report_type == 'custom' %}?type=custom&date_from={{ s.start_date|date:'Y-m-d' }}&date_to={{ s.end_date|date:'Y-m-d' }}{% else %}?type={{ s.report_type }}&date={{ s.start_date|date:'Y-m-d' }}{% endif %}">Open</a>
+          <form method="post" action="{% url 'report_saved_delete' %}" class="d-inline"
+                onsubmit="return confirm('Delete this snapshot?');">
+            {% csrf_token %}
+            <input type="hidden" name="report_type" value="{{ s.report_type }}">
+            <input type="hidden" name="start_date" value="{{ s.start_date|date:'Y-m-d' }}">
+            <input type="hidden" name="end_date" value="{{ s.end_date|date:'Y-m-d' }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-muted">No snapshots saved yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<nav>
+  <ul class="pagination">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

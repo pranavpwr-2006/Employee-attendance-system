@@ -1,0 +1,4 @@
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'report' %}active{% endif %}" href="{% url 'report' %}">Report</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'saved' %}active{% endif %}" href="{% url 'report_saved' %}">Saved snapshots</a></li>
+</ul>

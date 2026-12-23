@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Reports</h3>
+{% include 'attendance/_report_tabs.html' with active_tab='report' %}
+
+<form method="get" class="row g-2 align-items-end mb-4">
+  <div class="col-6 col-md-2">
+    <label class="form-label mb-0" for="type">Report</label>
+    <select name="type" id="type" class="form-select">
+      {% for value, name in types %}
+        <option value="{{ value }}" {% if rtype == value %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2 field" data-types="daily weekly">
+    <label class="form-label mb-0" for="date">Date</label>
+    <input type="date" name="date" id="date" value="{{ date_value|date:'Y-m-d' }}" class="form-control">
+  </div>
+  <div class="col-6 col-md-2 field" data-types="monthly">
+    <label class="form-label mb-0" for="month">Month</label>
+    <input type="month" name="month" id="month" value="{{ month_value }}" class="form-control">
+  </div>
+  <div class="col-6 col-md-2 field" data-types="custom">
+    <label class="form-label mb-0" for="date_from">From</label>
+    <input type="date" name="date_from" id="date_from" value="{{ date_from|date:'Y-m-d' }}" class="form-control">
+  </div>
+  <div class="col-6 col-md-2 field" data-types="custom">
+    <label class="form-label mb-0" for="date_to">To</label>
+    <input type="date" name="date_to" id="date_to" value="{{ date_to|date:'Y-m-d' }}" class="form-control">
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label mb-0" for="department">Department</label>
+    <select name="department" id="department" class="form-select">
+      <option value="">All</option>
+      {% for d in departments %}
+        <option value="{{ d.id }}" {% if department == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-md-2">
+    <label class="form-label mb-0" for="q">Employee</label>
+    <input type="text" name="q" id="q" value="{{ q }}" class="form-control" placeholder="Name or ID">
+  </div>
+  <div class="col-12 col-md-auto">
+    <button type="submit" class="btn btn-primary">Generate</button>
+  </div>
+</form>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h5 class="mb-0">{{ label }}</h5>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-success" href="{% url 'report_excel' %}?{{ querystring }}">Export Excel</a>
+    <a class="btn btn-outline-danger" href="{% url 'report_pdf' %}?{{ querystring }}">Export PDF</a>
+    <form method="post" action="{% url 'report_save' %}">
+      {% csrf_token %}
+      {% for key, value in hidden %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button type="submit" class="btn btn-outline-primary">Save snapshot</button>
+    </form>
+  </div>
+</div>
+
+{% with t=report.totals %}
+<div class="row g-2 mb-3 text-center">
+  {% if report.mode == 'daily' %}
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.present }}</div><small class="text-muted">Present</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.late }}</div><small class="text-muted">Late</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.half_day }}</div><small class="text-muted">Half day</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.absent }}</div><small class="text-muted">Absent</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.leave }}</div><small class="text-muted">On leave</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.hours }}</div><small class="text-muted">Hours</small></div></div></div>
+  {% else %}
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.employees }}</div><small class="text-muted">Employees</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.present }}</div><small class="text-muted">Present</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.late }}</div><small class="text-muted">Late</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.absent }}</div><small class="text-muted">Absent</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.leave }}</div><small class="text-muted">Leave</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ t.hours }}</div><small class="text-muted">Hours</small></div></div></div>
+    <div class="col-4 col-md"><div class="card"><div class="card-body py-2"><div class="fs-4">{% if t.rate is not None %}{{ t.rate }}%{% else %}-{% endif %}</div><small class="text-muted">Attendance</small></div></div></div>
+  {% endif %}
+</div>
+
+<div class="table-responsive">
+  {% if report.mode == 'daily' %}
+  <table class="table table-striped table-hover align-middle bg-white">
+    <thead class="table-dark">
+      <tr><th>Employee</th><th>Department</th><th>Status</th><th>Check in</th><th>Check out</th><th>Hours</th><th>Overtime</th></tr>
+    </thead>
+    <tbody>
+      {% for r in report.rows %}
+      <tr>
+        <td>
+          <a href="{% url 'employee_detail' r.employee.pk %}" class="text-decoration-none">{{ r.name }}</a>
+          <small class="text-muted">({{ r.employee.employee_id }})</small>
+        </td>
+        <td>{{ r.employee.department.name|default:"-" }}</td>
+        <td>{% include 'attendance/_status_badge.html' with status=r.status label=r.label %}</td>
+        <td>{{ r.record.check_in|time:"h:i A"|default:"-" }}</td>
+        <td>{{ r.record.check_out|time:"h:i A"|default:"-" }}</td>
+        <td>{{ r.record.work_hours|default:"-" }}</td>
+        <td>{{ r.record.overtime_hours|default:"-" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted">No employees found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <table class="table table-striped table-hover align-middle bg-white">
+    <thead class="table-dark">
+      <tr>
+        <th>Employee</th><th>Department</th><th>Working days</th><th>Present</th><th>Late</th>
+        <th>Half day</th><th>Absent</th><th>Leave</th><th>Hours</th><th>Overtime</th><th>Attendance</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in report.rows %}
+      <tr>
+        <td>
+          <a href="{% url 'employee_detail' r.employee.pk %}" class="text-decoration-none">{{ r.name }}</a>
+          <small class="text-muted">({{ r.employee.employee_id }})</small>
+        </td>
+        <td>{{ r.employee.department.name|default:"-" }}</td>
+        <td>{{ r.working_days }}</td>
+        <td>{{ r.present }}</td>
+        <td>{{ r.late }}</td>
+        <td>{{ r.half_day }}</td>
+        <td>{{ r.absent }}</td>
+        <td>{{ r.leave }}</td>
+        <td>{{ r.hours }}</td>
+        <td>{{ r.overtime }}</td>
+        <td>{% if r.rate is not None %}{{ r.rate }}%{% else %}-{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="11" class="text-center text-muted">No employees found.</td></tr>
+      {% endfor %}
+    </tbody>
+    {% if report.rows %}
+    <tfoot class="table-light fw-bold">
+      <tr>
+        <td colspan="2">Total</td>
+        <td>{{ t.working_days }}</td><td>{{ t.present }}</td><td>{{ t.late }}</td><td>{{ t.half_day }}</td>
+        <td>{{ t.absent }}</td><td>{{ t.leave }}</td><td>{{ t.hours }}</td><td>{{ t.overtime }}</td>
+        <td>{% if t.rate is not None %}{{ t.rate }}%{% else %}-{% endif %}</td>
+      </tr>
+    </tfoot>
+    {% endif %}
+  </table>
+  {% endif %}
+</div>
+{% endwith %}
+
+<p class="small text-muted mt-3">
+  Working days are Monday to Friday, without holidays ({{ weekend }} are days off). A past working day
+  with no record counts as absent; today is not counted until it is over. Attendance % is present, late
+  and half days divided by working days without leave.
+</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show only the date fields that belong to the chosen report type
+  var typeSelect = document.getElementById('type');
+  function syncFields() {
+    document.querySelectorAll('.field').forEach(function (box) {
+      var show = box.dataset.types.split(' ').indexOf(typeSelect.value) !== -1;
+      box.classList.toggle('d-none', !show);
+      box.querySelectorAll('input').forEach(function (input) { input.disabled = !show; });
+    });
+  }
+  typeSelect.addEventListener('change', syncFields);
+  syncFields();
+</script>
+{% endblock %}

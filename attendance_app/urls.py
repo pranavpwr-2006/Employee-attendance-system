@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
+from .notification_views import NotificationListView, NotificationReadView
 from .views import DashboardView
 
 urlpatterns = [
@@ -9,6 +10,9 @@ urlpatterns = [
         template_name='attendance/login.html',
         redirect_authenticated_user=True), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
+
+    path('notifications/', NotificationListView.as_view(), name='notification_list'),
+    path('notifications/read/', NotificationReadView.as_view(), name='notification_read'),
 
     path('employees/', include('attendance_app.employee_urls')),
     path('departments/', include('attendance_app.department_urls')),

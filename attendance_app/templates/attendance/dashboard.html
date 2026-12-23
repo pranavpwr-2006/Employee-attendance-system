@@ -2,6 +2,215 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<h3>Welcome, {{ user.get_full_name|default:user.username }}</h3>
-<p class="text-muted">The dashboard will show attendance stats here.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0">Dashboard</h3>
+    <span class="text-muted">{{ today|date:"l, d-m-Y" }}</span>
+  </div>
+  {% if is_staff_view %}
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'kiosk' %}" class="btn btn-outline-primary">QR scanner</a>
+    <a href="{% url 'attendance_list' %}" class="btn btn-outline-primary">Attendance records</a>
+    <a href="{% url 'report' %}" class="btn btn-outline-primary">Reports</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if is_staff_view %}
+  {% if pending_leaves %}
+  <div class="alert alert-warning py-2">
+    {{ pending_leaves }} leave request{{ pending_leaves|pluralize }} waiting for a decision.
+    <a href="{% url 'leave_requests' %}" class="alert-link">Review</a>
+  </div>
+  {% endif %}
+
+  <div class="row g-2 mb-4 text-center">
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body py-3"><div class="fs-2">{{ stats.active }}</div><small class="text-muted">Active employees</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body py-3"><div class="fs-2 text-success">{{ stats.checked_in }}</div><small class="text-muted">Checked in today</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body py-3"><div class="fs-2 text-warning">{{ stats.late }}</div><small class="text-muted">Late today</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body py-3"><div class="fs-2">{{ stats.leave }}</div><small class="text-muted">On leave today</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body py-3"><div class="fs-2 text-danger">{{ stats.not_in }}</div><small class="text-muted">Not in yet</small></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body py-3"><div class="fs-2">{% if month_totals.rate is not None %}{{ month_totals.rate }}%{% else %}-{% endif %}</div><small class="text-muted">Attendance this month</small></div></div></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">Last 7 days</div>
+        <div class="card-body"><div style="height: 280px;"><canvas id="trendChart"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">This month so far</div>
+        <div class="card-body"><div style="height: 280px;"><canvas id="statusChart"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">Attendance % by department (this month)</div>
+        <div class="card-body"><div style="height: 260px;"><canvas id="deptChart"></canvas></div></div>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">Latest check-ins today</div>
+        <ul class="list-group list-group-flush">
+          {% for a in recent %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <span>{{ a.employee.user.get_full_name|default:a.employee.user.username }}
+              <small class="text-muted">({{ a.employee.employee_id }})</small></span>
+            <span>{{ a.check_in|time:"h:i A" }}
+              {% include 'attendance/_status_badge.html' with status=a.status label=a.get_status_display %}</span>
+          </li>
+          {% empty %}
+          <li class="list-group-item text-center text-muted">Nobody has checked in yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  {{ charts|json_script:"chart-data" }}
+
+{% else %}
+  {% if not employee %}
+    <div class="alert alert-warning">Your account has no employee profile yet. Ask an admin to add one.</div>
+  {% else %}
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">Today</div>
+        <div class="card-body">
+          <p class="mb-2">Shift:
+            {% if shift %}<strong>{{ shift.name }}</strong> ({{ shift.start_time|time:"h:i A" }} – {{ shift.end_time|time:"h:i A" }})
+            {% else %}<span class="text-muted">none assigned</span>{% endif %}</p>
+          {% if open_record %}
+            <p class="fs-5">Checked in at <strong>{{ open_record.check_in|time:"h:i A" }}</strong></p>
+          {% elif today_record and today_record.check_out %}
+            <p class="fs-5">Done for today: {{ today_record.check_in|time:"h:i A" }} – {{ today_record.check_out|time:"h:i A" }}
+              ({{ today_record.work_hours }} hours)</p>
+          {% elif today_record and today_record.status == 'leave' %}
+            <p class="fs-5">You are on leave today.</p>
+          {% else %}
+            <p class="fs-5 text-muted">You have not checked in yet.</p>
+          {% endif %}
+          <a href="{% url 'my_attendance' %}" class="btn btn-primary">Open attendance</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header fw-bold">This month</div>
+        <div class="card-body">
+          <div class="row text-center g-2">
+            <div class="col-4"><div class="fs-3">{{ my_month.present }}</div><small class="text-muted">Present</small></div>
+            <div class="col-4"><div class="fs-3">{{ my_month.late }}</div><small class="text-muted">Late</small></div>
+            <div class="col-4"><div class="fs-3">{{ my_month.absent }}</div><small class="text-muted">Absent</small></div>
+            <div class="col-4"><div class="fs-3">{{ my_month.leave }}</div><small class="text-muted">Leave</small></div>
+            <div class="col-4"><div class="fs-3">{{ my_month.hours }}</div><small class="text-muted">Hours</small></div>
+            <div class="col-4"><div class="fs-3">{% if my_month.rate is not None %}{{ my_month.rate }}%{% else %}-{% endif %}</div><small class="text-muted">Attendance</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between"><span class="fw-bold">Leave balance</span>
+          <a href="{% url 'my_leave' %}" class="small">Open leave</a></div>
+        <table class="table mb-0">
+          <thead><tr><th>Type</th><th>Remaining</th><th>Pending</th></tr></thead>
+          <tbody>
+            {% for b in balances %}
+            <tr><td>{{ b.type.name }}</td>
+                <td>{% if b.unlimited %}No limit{% else %}{{ b.remaining }} of {{ b.allowed }}{% endif %}</td>
+                <td>{{ b.pending }}</td></tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center text-muted">No leave types yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if next_holiday %}
+        <div class="card-footer small">Next holiday: <strong>{{ next_holiday.name }}</strong> on {{ next_holiday.date|date:"d-m-Y (D)" }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex justify-content-between"><span class="fw-bold">Latest notifications</span>
+          <a href="{% url 'notification_list' %}" class="small">See all</a></div>
+        <ul class="list-group list-group-flush">
+          {% for n in notifications %}
+          <li class="list-group-item {% if not n.is_read %}list-group-item-primary{% endif %}">
+            {{ n.message }}<div class="small text-muted">{{ n.created_at|date:"d-m-Y h:i A" }}</div>
+          </li>
+          {% empty %}
+          <li class="list-group-item text-center text-muted">No notifications yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if is_staff_view %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    if (typeof Chart === 'undefined') { return; }
+    var data = JSON.parse(document.getElementById('chart-data').textContent);
+
+    new Chart(document.getElementById('trendChart'), {
+      type: 'bar',
+      data: {
+        labels: data.trend.labels,
+        datasets: [
+          { label: 'Present', data: data.trend.present, backgroundColor: '#198754' },
+          { label: 'Late', data: data.trend.late, backgroundColor: '#ffc107' },
+          { label: 'Half day', data: data.trend.half_day, backgroundColor: '#0dcaf0' },
+          { label: 'On leave', data: data.trend.leave, backgroundColor: '#6c757d' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+
+    new Chart(document.getElementById('statusChart'), {
+      type: 'doughnut',
+      data: {
+        labels: data.status.labels,
+        datasets: [{ data: data.status.values,
+          backgroundColor: ['#198754', '#ffc107', '#0dcaf0', '#dc3545', '#6c757d'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    new Chart(document.getElementById('deptChart'), {
+      type: 'bar',
+      data: {
+        labels: data.departments.labels,
+        datasets: [{ label: 'Attendance %', data: data.departments.values, backgroundColor: '#0d6efd' }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, max: 100 } }
+      }
+    });
+  })();
+</script>
+{% endif %}
 {% endblock %}
