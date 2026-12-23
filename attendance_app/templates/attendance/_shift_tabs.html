@@ -1,0 +1,8 @@
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'shifts' %}active{% endif %}" href="{% url 'shift_list' %}">Shifts</a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link {% if active_tab == 'assignments' %}active{% endif %}" href="{% url 'assignment_list' %}">Employee assignments</a>
+  </li>
+</ul>

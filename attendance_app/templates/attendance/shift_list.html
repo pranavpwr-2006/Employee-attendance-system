@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Shifts{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Shifts</h3>
+  <a href="{% url 'shift_add' %}" class="btn btn-success">+ Add shift</a>
+</div>
+
+{% include 'attendance/_shift_tabs.html' with active_tab='shifts' %}
+
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle bg-white">
+    <thead class="table-dark">
+      <tr><th>Name</th><th>Start</th><th>End</th><th>Break</th><th>Employees</th><th>Status</th><th class="text-end">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for s in shifts %}
+      <tr>
+        <td>{{ s.name }}</td>
+        <td>{{ s.start_time|time:"h:i A" }}</td>
+        <td>{{ s.end_time|time:"h:i A" }}
+          {% if s.end_time < s.start_time %}<span class="badge bg-info text-dark">Overnight</span>{% endif %}</td>
+        <td>{{ s.break_duration }} min</td>
+        <td>{{ s.assigned }}</td>
+        <td>
+          {% if s.is_active %}<span class="badge bg-success">Active</span>
+          {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+        </td>
+        <td class="text-end text-nowrap">
+          <a href="{% url 'shift_edit' s.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          <a href="{% url 'shift_delete' s.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center text-muted">No shifts yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
