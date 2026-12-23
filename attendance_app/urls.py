@@ -1,6 +1,7 @@
 from django.contrib.auth import views as auth_views
-from django.urls import path
-from .views import DashboardView, EmployeeListView
+from django.urls import include, path
+
+from .views import DashboardView
 
 urlpatterns = [
     path('', DashboardView.as_view(), name='dashboard'),
@@ -8,5 +9,11 @@ urlpatterns = [
         template_name='attendance/login.html',
         redirect_authenticated_user=True), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
-    path('employees/', EmployeeListView.as_view(), name='employee_list'),
+
+    path('employees/', include('attendance_app.employee_urls')),
+    path('departments/', include('attendance_app.department_urls')),
+    path('shifts/', include('attendance_app.shift_urls')),
+    path('attendance/', include('attendance_app.attendance_urls')),
+    path('leave/', include('attendance_app.leave_urls')),
+    path('reports/', include('attendance_app.report_urls')),
 ]

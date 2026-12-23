@@ -9,23 +9,26 @@
 <body class="bg-light">
 
 {% if user.is_authenticated %}
-<nav class="navbar navbar-expand-md navbar-dark bg-dark">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container">
     <a class="navbar-brand" href="{% url 'dashboard' %}">Attendance System</a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="menu">
-            <ul class="navbar-nav me-auto">
+      <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">Dashboard</a></li>
         {% if user.is_staff %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'employee_list' %}">Employees</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/employees/' in request.path %}active{% endif %}" href="/employees/">Employees</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/departments/' in request.path %}active{% endif %}" href="/departments/">Departments</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/shifts/' in request.path %}active{% endif %}" href="/shifts/">Shifts</a></li>
+        {% endif %}
+        <li class="nav-item"><a class="nav-link {% if '/attendance/' in request.path %}active{% endif %}" href="/attendance/">Attendance</a></li>
+        <li class="nav-item"><a class="nav-link {% if '/leave/' in request.path %}active{% endif %}" href="/leave/">Leave</a></li>
+        {% if user.is_staff %}
+        <li class="nav-item"><a class="nav-link {% if '/reports/' in request.path %}active{% endif %}" href="/reports/">Reports</a></li>
         {% endif %}
       </ul>
-     
-        {% if user.is_staff %}
-        <li class="nav-item"><a class="nav-link" href="{% url 'employee_list' %}">Employees</a></li>
-        {% endif %}
       <span class="navbar-text me-3">{{ user.get_full_name|default:user.username }}</span>
       <form method="post" action="{% url 'logout' %}" class="d-inline">
         {% csrf_token %}
@@ -37,6 +40,13 @@
 {% endif %}
 
 <main class="container py-4">
+  {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+
   {% block content %}{% endblock %}
 </main>
 
