@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Device simulator{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Attendance</h3>
+{% include 'attendance/_attendance_tabs.html' with active_tab='biometric' %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="mb-0">Biometric device simulator</h5>
+  <a href="{% url 'biometric_list' %}" class="btn btn-outline-secondary">Back to enrolment</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Send a scan</div>
+      <div class="card-body">
+        <form id="punch-form">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label" for="who">Employee</label>
+            <select id="who" class="form-select">
+              <option value="">Choose an employee (fills in the ID)</option>
+              {% for p in people %}<option value="{{ p.id }}">{{ p.label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="method">Method</label>
+            <select id="method" class="form-select">
+              {% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="identifier">Identifier</label>
+            <input type="text" id="identifier" class="form-control" autocomplete="off" required>
+            <div class="form-text" id="note">Or type an ID by hand to see how unknown scans are handled.</div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="send">Send scan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div id="result"></div>
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Recent scans</div>
+      <ul class="list-group list-group-flush" id="log">
+        <li class="list-group-item text-muted" id="log-empty">Nothing sent yet.</li>
+      </ul>
+    </div>
+    <p class="form-text mt-2">A second scan within a minute of checking in is ignored as a duplicate.</p>
+  </div>
+</div>
+
+<div class="card shadow-sm mt-3">
+  <div class="card-header fw-bold">Device API (what a real scanner calls)</div>
+  <div class="card-body">
+    <p class="mb-2"><code>POST /api/device/punch/</code> with the header <code>X-Device-Key</code>
+      (the secret set in <code>BIOMETRIC_DEVICE_KEY</code>) and a JSON body. Each valid scan toggles
+      check-in and check-out.</p>
+<pre class="bg-light border rounded p-3 small mb-2">Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/device/punch/ `
+  -Headers @{ 'X-Device-Key' = 'your-device-key' } `
+  -ContentType 'application/json' `
+  -Body '{"method":"fingerprint","identifier":"FP-EMP001","device_id":"gate-1"}'</pre>
+    <p class="small text-muted mb-0">
+      Replies: 200 punch recorded · 400 bad request · 401 wrong key · 404 unknown identifier ·
+      409 duplicate scan or already complete · 503 no key configured on the server.
+    </p>
+  </div>
+</div>
+
+{{ people|json_script:"people-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var people = JSON.parse(document.getElementById('people-data').textContent);
+    var who = document.getElementById('who');
+    var method = document.getElementById('method');
+    var ident = document.getElementById('identifier');
+    var note = document.getElementById('note');
+    var form = document.getElementById('punch-form');
+    var send = document.getElementById('send');
+    var result = document.getElementById('result');
+    var log = document.getElementById('log');
+    var csrf = form.querySelector('[name=csrfmiddlewaretoken]').value;
+    var sendUrl = "{% url 'biometric_simulate' %}";
+    var keys = { fingerprint: 'fingerprint', face: 'face', qr: 'qr' };
+
+    function fill() {
+      var person = people.find(function (p) { return String(p.id) === who.value; });
+      if (!person) { return; }
+      var value = person[keys[method.value]] || '';
+      ident.value = value;
+      note.textContent = value ? '' : 'This employee has no ' + method.options[method.selectedIndex].text.toLowerCase() + ' ID enrolled yet.';
+    }
+    who.addEventListener('change', fill);
+    method.addEventListener('change', fill);
+
+    function show(kind, text) {
+      result.innerHTML = '';
+      var box = document.createElement('div');
+      box.className = 'alert alert-' + kind;
+      box.textContent = text;
+      result.appendChild(box);
+
+      var empty = document.getElementById('log-empty');
+      if (empty) { empty.remove(); }
+      var item = document.createElement('li');
+      item.className = 'list-group-item';
+      item.textContent = new Date().toLocaleTimeString() + ' - ' + text;
+      log.insertBefore(item, log.firstChild);
+      while (log.children.length > 10) { log.removeChild(log.lastChild); }
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var body = new FormData();
+      body.append('method', method.value);
+      body.append('identifier', ident.value);
+      body.append('csrfmiddlewaretoken', csrf);
+      send.disabled = true;
+      fetch(sendUrl, { method: 'POST', body: body, credentials: 'same-origin' })
+        .then(function (response) {
+          return response.json().then(function (data) { return { status: response.status, data: data }; });
+        })
+        .then(function (r) {
+          var kind = r.data.ok ? 'success' : (r.status === 409 ? 'warning' : 'danger');
+          show(kind, r.data.message);
+        })
+        .catch(function () { show('danger', 'Network error. Try again.'); })
+        .then(function () { send.disabled = false; });
+    });
+  })();
+</script>
+{% endblock %}

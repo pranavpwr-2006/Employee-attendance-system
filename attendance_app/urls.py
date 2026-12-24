@@ -14,6 +14,8 @@ urlpatterns = [
     path('notifications/', NotificationListView.as_view(), name='notification_list'),
     path('notifications/read/', NotificationReadView.as_view(), name='notification_read'),
 
+    path('api/', include('attendance_app.api_urls')),
+
     path('employees/', include('attendance_app.employee_urls')),
     path('departments/', include('attendance_app.department_urls')),
     path('shifts/', include('attendance_app.shift_urls')),

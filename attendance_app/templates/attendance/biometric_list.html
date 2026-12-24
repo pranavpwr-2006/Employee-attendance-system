@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Biometrics{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h3 class="mb-0">Attendance</h3>
+  <a href="{% url 'biometric_simulator' %}" class="btn btn-outline-primary">Device simulator</a>
+</div>
+{% include 'attendance/_attendance_tabs.html' with active_tab='biometric' %}
+
+<div class="row g-2 mb-3 text-center">
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ stats.total }}</div><small class="text-muted">Active employees</small></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ stats.fingerprint }}</div><small class="text-muted">Fingerprint enrolled</small></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ stats.face }}</div><small class="text-muted">Face enrolled</small></div></div></div>
+  <div class="col-6 col-md-3"><div class="card"><div class="card-body py-2"><div class="fs-4">{{ stats.qr }}</div><small class="text-muted">QR codes issued</small></div></div></div>
+</div>
+
+<p class="text-muted small">
+  Fingerprint and face IDs come from the scanner or face-recognition service, so enter the ID the device
+  reports for each person. QR codes are generated automatically. A real device sends its scans to
+  <code>POST /api/device/punch/</code>; the simulator does the same from this site.
+</p>
+
+<form method="get" class="row g-2 mb-3">
+  <div class="col-8 col-md-5">
+    <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name or ID">
+  </div>
+  <div class="col-4 col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Search</button>
+    <a href="{% url 'biometric_list' %}" class="btn btn-outline-secondary">Reset</a>
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-striped table-hover align-middle bg-white">
+    <thead class="table-dark">
+      <tr><th>Employee</th><th>Department</th><th>Fingerprint</th><th>Face</th><th>QR code</th><th class="text-end">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for e in employees %}
+      <tr>
+        <td>
+          {{ e.user.get_full_name|default:e.user.username }}
+          <small class="text-muted">({{ e.employee_id }})</small>
+          {% if not e.is_active %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+        </td>
+        <td>{{ e.department.name|default:"-" }}</td>
+        <td>{% if e.fingerprint_id %}<span class="badge bg-success">Enrolled</span>{% else %}<span class="badge bg-secondary">Not enrolled</span>{% endif %}</td>
+        <td>{% if e.face_id %}<span class="badge bg-success">Enrolled</span>{% else %}<span class="badge bg-secondary">Not enrolled</span>{% endif %}</td>
+        <td>{% if e.qr_code %}<span class="badge bg-success">Issued</span>{% else %}<span class="badge bg-secondary">Not issued yet</span>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          <a href="{% url 'biometric_edit' e.pk %}" class="btn btn-sm btn-outline-secondary">Edit IDs</a>
+          <form method="post" action="{% url 'biometric_regenerate_qr' e.pk %}" class="d-inline"
+                onsubmit="return confirm('Issue a new QR code? The old badge will stop working.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-danger">New QR</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-muted">No employees found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+<nav>
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}">Previous</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}">Next</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,1 @@
+DB_PASSWORD = 'Pranav@123'

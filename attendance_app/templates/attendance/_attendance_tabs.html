@@ -4,5 +4,6 @@
   <li class="nav-item"><a class="nav-link {% if active_tab == 'records' %}active{% endif %}" href="{% url 'attendance_list' %}">All records</a></li>
   <li class="nav-item"><a class="nav-link {% if active_tab == 'kiosk' %}active{% endif %}" href="{% url 'kiosk' %}">QR scanner</a></li>
   <li class="nav-item"><a class="nav-link {% if active_tab == 'badges' %}active{% endif %}" href="{% url 'qr_badges' %}">QR badges</a></li>
+  <li class="nav-item"><a class="nav-link {% if active_tab == 'biometric' %}active{% endif %}" href="{% url 'biometric_list' %}">Biometrics</a></li>
   {% endif %}
 </ul>

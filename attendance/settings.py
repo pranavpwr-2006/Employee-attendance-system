@@ -134,3 +134,15 @@ FORMAT_MODULE_PATH = 'attendance.formats'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
+
+import os
+
+# Secret shared with the biometric devices (set it as an environment variable, never in Git)
+BIOMETRIC_DEVICE_KEY = os.environ.get('BIOMETRIC_DEVICE_KEY', '')
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+}
