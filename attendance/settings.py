@@ -161,8 +161,10 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 # ---------------------------------------------------------------- production security
 if not DEBUG:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
+    # Secure cookies need HTTPS. Set DJANGO_HTTPS=False in .env only while the site runs on plain http.
+    HTTPS = env_bool('DJANGO_HTTPS', True)
+    SESSION_COOKIE_SECURE = HTTPS
+    CSRF_COOKIE_SECURE = HTTPS
     X_FRAME_OPTIONS = 'DENY'
 
 # ---------------------------------------------------------------- REST API and biometric devices
