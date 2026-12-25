@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 attendance/db_password.py
 .env
+staticfiles/
+.vscode/
