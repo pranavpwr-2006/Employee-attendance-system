@@ -2,13 +2,17 @@
 
 A complete employee attendance platform built with Django and MySQL: shift management, check-in/check-out, QR and simulated biometric punches, leave management, reports with Excel/PDF export, an analytics dashboard and a REST API.
 
-| | |
-|---|---|
+| **Live site** | https://pranavpwr.pythonanywhere.com |
+
+| Role | Username | Password |
+|---|---|---|
+| Admin (staff) | demo.admin | Admin@12345 |
+| Employee | aarav.mehta | Demo@12345 |
 | **Task ID** | PY-EN-003 |
 | **Internship** | Remote Python Full Stack Internship |
 | **Domain** | Enterprise Attendance |
 | **Task link** | https://www.freeinternships.in/blog/ |
-| **Live site** | _add link_ |
+| **Live site** | https://pranavpwr.pythonanywhere.com |
 | **Demo video** | _add link_ |
 | **Blog post** | _add link_ |
 
