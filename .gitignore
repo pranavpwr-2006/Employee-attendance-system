@@ -5,3 +5,4 @@ attendance/db_password.py
 .env
 staticfiles/
 .vscode/
+db.sqlite3
